@@ -1,342 +1,42 @@
-
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mi TV | Canales</title>
-
-<style>
-:root{color-scheme:dark;font-family:Arial,Helvetica,sans-serif}
-*{box-sizing:border-box}
-body{margin:0;background:#0b101a;color:#f5f7fc}
-header{padding:18px 24px;background:#151e2d;display:flex;justify-content:space-between;align-items:center;gap:12px}
-h1{margin:0;font-size:25px}
-.hint{font-size:13px;color:#a9b7cf}
-.layout{display:grid;grid-template-columns:310px minmax(0,1fr);height:calc(100vh - 73px)}
-aside{overflow:auto;background:#111a29;padding:14px}
-main{min-width:0;display:flex;flex-direction:column;padding:16px;gap:12px}
-.search{width:100%;background:#202e42;border:1px solid #344761;border-radius:10px;color:white;padding:12px;font-size:16px;margin-bottom:12px}
-.channel{width:100%;display:block;text-align:left;padding:13px;margin:4px 0;background:transparent;color:#e4eafa;border:1px solid transparent;border-radius:9px;font-size:16px;cursor:pointer}
-.channel:hover,.channel:focus{background:#283c59;outline:2px solid #77b9ff}
-.channel.active{background:#164d82;border-color:#65b3fa}
-.channel small{display:block;color:#b9c6d8;margin-top:4px}
-.playerbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.playerbar h2{margin:0;font-size:23px;flex:1}
-.options{display:flex;gap:8px;flex-wrap:wrap}
-.option{padding:10px 14px;border-radius:9px;border:1px solid #3c5574;background:#26344a;color:white;font-size:15px;cursor:pointer}
-.option.active{background:#0875d1;border-color:#67b8ff}
-.option:focus{outline:3px solid #fff}
-.screen{position:relative;background:#000;flex:1;min-height:280px;border-radius:12px;overflow:hidden}
-.screen iframe{width:100%;height:100%;border:0}
-.empty{position:absolute;inset:0;display:grid;place-items:center;color:#b9c6d8;text-align:center;padding:20px}
-.status{font-size:13px;color:#aabbd0}
-.action{color:#fff;background:#30445f;border:0;padding:10px 13px;border-radius:9px;cursor:pointer}
-.action:focus{outline:3px solid white}
-
-@media(max-width:750px){
-    .layout{display:flex;flex-direction:column;height:auto}
-    aside{max-height:35vh}
-    main{height:70vh;padding:10px}
-    header{padding:13px}
-    h1{font-size:21px}
-}
-</style>
-</head>
-
-<body>
-
-<header>
-    <h1>📺 Mi TV</h1>
-    <span class="hint">Seleccioná un canal y una opción de reproducción</span>
-</header>
-
-<div class="layout">
-
-    <aside>
-        <input id="search" class="search"
-               placeholder="Buscar canal..."
-               aria-label="Buscar canal">
-        <div id="channels"></div>
-    </aside>
-
-    <main>
-        <div class="playerbar">
-            <h2 id="title">Elegí un canal</h2>
-            <button class="action" id="full">Pantalla completa</button>
-        </div>
-
-        <div class="options" id="options"></div>
-
-        <div class="screen" id="screen">
-            <div class="empty" id="empty">
-                Seleccioná un canal del menú para comenzar.
-            </div>
-
-            <iframe id="player"
-                    title="Reproductor"
-                    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-                    allowfullscreen
-                    referrerpolicy="strict-origin-when-cross-origin"
-                    style="display:none">
-            </iframe>
-        </div>
-
-        <div class="status" id="status">
-            Algunos reproductores pueden restringir la reproducción desde otros sitios.
-        </div>
-    </main>
-
-</div>
-
-<script>
-
-const channels = [
-
-    ['DAZN LaLiga',[
-        'https://streamx723.sbs/global1.php?channel=daznlaliga'
-    ]],
-
-    ['Disney+',[
-        'https://streamx99.com/player.html?stream=disney2',
-        'https://streamx99.com/player.html?stream=disney3',
-        'https://streamx99.com/player.html?stream=disney4',
-        'https://streamx99.com/player.html?stream=disney5',
-        'https://streamx99.com/player.html?stream=disney6',
-        'https://streamx99.com/player.html?stream=disney7',
-        'https://streamx99.com/player.html?stream=disney9',
-        'https://streamx99.com/player.html?stream=disney10',
-        'https://streamx99.com/player.html?stream=disney11',
-        'https://streamx99.com/player.html?stream=disney12',
-        'https://streamx99.com/player.html?stream=disney13',
-        'https://streamx99.com/player.html?stream=disney14',
-        'https://streamx99.com/player.html?stream=disney20'
-    ]],
-
-    ['DSports',[
-        'https://streamtp99a.sbs/global1.php?stream=dsports2',
-        'https://streamx723.sbs/global1.php?channel=dsportsplus',
-        'https://streamx723.sbs/global1.php?channel=dsportspluscl'
-    ]],
-
-    ['ESPN Argentina',[
-        'https://streamx99.com/player.html?stream=espn',
-        'https://streamtp99a.sbs/global1.php?stream=espn'
-    ]],
-
-    ['ESPN Chile',[
-        'https://streamx723.sbs/global1.php?channel=espn1cl'
-    ]],
-
-    ['ESPN México',[
-        'https://streamtp99a.sbs/global1.php?stream=espnmx'
-    ]],
-
-    ['ESPN 2',[
-        'https://streamtp99a.sbs/global1.php?stream=espn2'
-    ]],
-
-    ['ESPN 4',[
-        'https://streamtp99a.sbs/global1.php?stream=espn4'
-    ]],
-
-    ['ESPN 7',[
-        'https://streamxhd.sbs/live1.php?stream=espn7'
-    ]],
-
-    ['ESPN Deportes',[
-        'https://streamx99.com/player.html?stream=espndeportes',
-        'https://streamxhd.sbs/live1.php?stream=espndeportes'
-    ]],
-
-    ['ESPN Plus 2',[
-        'https://streamx723.sbs/global1.php?channel=espnplus2'
-    ]],
-
-    ['ESPN Plus 4',[
-        'https://streamx723.sbs/global1.php?channel=espnplus4'
-    ]],
-
-    ['ESPN Premium',[
-        'https://streamx99.com/player.html?stream=espnpremium',
-        'https://streamx723.sbs/global1.php?channel=espnpremium',
-        'https://streamxhd.sbs/live1.php?stream=espnpremium'
-    ]],
-
-    ['F1',[
-        'https://flive.cc.cd/player?channelId=23',
-        'https://flive.cc.cd/player?channelId=33',
-        'https://streamx723.sbs/global1.php?channel=disney14',
-        'https://streamx723.sbs/global1.php?channel=daznf1',
-        'https://stream04.lat/libre/live1.php?stream=fox1ar'
-    ]],
-
-    ['F1 On Board',[
-        'https://streamx723.sbs/global1.php?channel=disney15',
-        'https://stream04.lat/libre/live1.php?stream=disney19'
-    ]],
-
-    ['Fanatiz 1',[
-        'https://stream04.lat/libre/live1.php?stream=fanatiz1'
-    ]],
-
-    ['FOX Argentina',[
-        'https://streamx723.sbs/global1.php?channel=fox1ar'
-    ]],
-
-    ['FOX One',[
-        'https://streamx723.sbs/global1.php?channel=foxone1',
-        'https://streamx723.sbs/global1.php?channel=foxone2',
-        'https://streamx723.sbs/global1.php?channel=foxone3',
-        'https://streamx723.sbs/global1.php?channel=foxone9',
-        'https://streamx723.sbs/global1.php?channel=foxone10',
-        'https://streamx723.sbs/global1.php?channel=foxone11'
-    ]],
-
-    ['FOX Soccer Plus',[
-        'https://streamx723.sbs/global1.php?channel=foxsoccerplus'
-    ]],
-
-    ['LaLiga',[
-        'https://streamx723.sbs/global1.php?channel=mlaliga'
-    ]],
-
-    ['MAX',[
-        'https://streamx723.sbs/global1.php?channel=max4'
-    ]],
-
-    ['Premiere',[
-        'https://streamx99.com/player.html?stream=premiere1',
-        'https://streamtp99a.sbs/global1.php?stream=premiere1'
-    ]],
-
-    ['Telemundo',[
-        'https://streamtp99a.sbs/global1.php?stream=telemundo',
-        'https://streamx723.sbs/global1.php?channel=telemundo'
-    ]],
-
-    ['TNT Sports',[
-        'https://streamx99.com/player.html?stream=tntsports',
-        'https://streamxhd.sbs/live1.php?stream=tntsports',
-        'https://streamx723.sbs/global1.php?channel=tntar'
-    ]],
-
-    ['TUDN México',[
-        'https://streamx723.sbs/global1.php?channel=tudnmx',
-        'https://streamtp99a.sbs/global1.php?stream=tudnmx'
-    ]],
-
-    ['TyC Sports',[
-        'https://streamx99.com/jwplayer1.php?stream=tyc',
-        'https://la18hd.su/vivo/canales.php?stream=tycsports',
-        'https://stream04.lat/libre/live1.php?stream=tycsports'
-    ]],
-
-    ['Win Sports',[
-        'https://streamx723.sbs/global1.php?channel=winsports',
-        'https://streamx99.com/jwplayer1.php?stream=winsports'
-    ]],
-
-    ['Otros / Sin identificar',[
-        'https://streamx99.com/drm/cazetv2.php'
-    ]]
-
-];
-
-// Ordenar canales alfabéticamente, dejando Otros al final.
-channels.sort((a,b) => {
-    if(a[0].startsWith('Otros')) return 1;
-    if(b[0].startsWith('Otros')) return -1;
-    return a[0].localeCompare(b[0], 'es', {numeric:true});
-});
-
-let selected = -1;
-let option = 0;
-
-const list = document.getElementById('channels');
-const opts = document.getElementById('options');
-const frame = document.getElementById('player');
-
-function renderList(){
-
-    const q = document.getElementById('search').value.toLowerCase();
-
-    list.replaceChildren();
-
-    channels.forEach(([name,urls],i) => {
-
-        if(!name.toLowerCase().includes(q)) return;
-
-        const b = document.createElement('button');
-
-        b.className = 'channel' + (i === selected ? ' active' : '');
-        b.textContent = name;
-
-        const s = document.createElement('small');
-
-        s.textContent = urls.length === 1
-            ? '1 opción'
-            : urls.length + ' opciones';
-
-        b.appendChild(s);
-        b.onclick = () => choose(i,0);
-
-        list.appendChild(b);
-
-    });
-}
-
-function choose(i,j){
-
-    selected = i;
-    option = j;
-
-    document.getElementById('title').textContent = channels[i][0];
-
-    opts.replaceChildren();
-
-    channels[i][1].forEach((url,k) => {
-
-        const b = document.createElement('button');
-
-        b.className = 'option' + (k === j ? ' active' : '');
-        b.textContent = 'Opción ' + (k+1);
-        b.onclick = () => choose(i,k);
-
-        opts.appendChild(b);
-
-    });
-
-    frame.src = channels[i][1][j];
-    frame.style.display = 'block';
-
-    document.getElementById('empty').style.display = 'none';
-
-    document.getElementById('status').textContent =
-        'Reproductor: opción ' + (j+1) +
-        ' de ' + channels[i][1].length +
-        '. La disponibilidad depende del proveedor.';
-
-    renderList();
-}
-
-document.getElementById('search').addEventListener('input',renderList);
-
-document.getElementById('full').onclick = () => {
-
-    const el = document.getElementById('screen');
-
-    if(el.requestFullscreen){
-        el.requestFullscreen();
-    }else if(frame.requestFullscreen){
-        frame.requestFullscreen();
-    }
-
-};
-
-renderList();
-
-</script>
-
-</body>
-</html>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi TV</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0b101a;color:#fff;font:20px Arial,sans-serif;color-scheme:dark}header,footer{padding:16px 24px;background:#151e2d;display:flex;align-items:center;justify-content:space-between;gap:12px}h1,h2{margin:0}header h1{font-size:30px}small,footer{color:#bac9dd;font-size:16px}.layout{display:grid;grid-template-columns: minmax(220px,28%) 1fr;height:calc(100dvh - 120px);height:calc(100vh - 120px)}aside{overflow:auto;padding:14px;background:#111a29}main{min-width:0;min-height:0;display:flex;flex-direction:column;padding:18px;gap:14px}button{font:inherit;color:white;background:#25364d;border:2px solid transparent;border-radius:9px;padding:12px;cursor:pointer}button:focus-visible,.cursor{outline:3px solid #a5d8ff;outline-offset:-3px;background:#245c92}.channel{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;margin:6px 0;gap:8px}.playing{border-color:#56a9ee}.options{display:flex;flex-wrap:wrap;gap:8px}.chosen{background:#176cb1;border-color:#9ad3ff}.screen{position:relative;flex:1;min-height:0;background:#000;border-radius:12px;overflow:hidden;display:grid;place-items:center}.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.bar{display:flex;justify-content:space-between;align-items:center;gap:12px}.screen.expanded{position:fixed;inset:0;z-index:10;border-radius:0}.screen.expanded .return{display:block}.return{display:none;position:absolute;z-index:12;top:12px;right:12px;opacity:.8}.status{font-size:15px;color:#bac9dd}footer{justify-content:center;flex-wrap:wrap} @media(max-width:650px){body{font-size:16px}.layout{grid-template-columns:36% 64%}main,aside{padding:8px}header small{display:none}.bar{flex-wrap:wrap}footer{font-size:12px;padding:8px}}
+</style></head><body><header><h1>📺 Mi TV</h1><small id="count"></small></header><div class="layout"><aside id="channels" aria-label="Canales"></aside><main><div class="bar"><h2 id="title"></h2><button id="full">Ampliar</button></div><div class="options" id="options"></div><div class="screen" id="screen"><span id="empty">Presioná OK para reproducir</span><iframe id="player" title="Reproductor" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen tabindex="-1" hidden></iframe><button class="return" id="back">Volver al menú</button></div><div class="status" id="status" aria-live="polite"></div></main></div><footer>↑ ↓ Canales　 ← → Opciones　 OK Reproducir / ampliar　 Atrás Volver</footer><script>
+const channels=[
+['DAZN LaLiga',['https://streamx723.sbs/global1.php?channel=daznlaliga']],
+['Disney+',[2,3,4,5,6,7,9,10,11,12,13,14,20].map(n=>'https://streamx99.com/player.html?stream=disney'+n)],
+['DSports',['https://streamtp99a.sbs/global1.php?stream=dsports2','https://streamx723.sbs/global1.php?channel=dsportsplus','https://streamx723.sbs/global1.php?channel=dsportspluscl']],
+['ESPN Argentina',['https://streamx99.com/player.html?stream=espn','https://streamtp99a.sbs/global1.php?stream=espn']],
+['ESPN Chile',['https://streamx723.sbs/global1.php?channel=espn1cl']],
+['ESPN México',['https://streamtp99a.sbs/global1.php?stream=espnmx']],
+['ESPN 2',['https://streamtp99a.sbs/global1.php?stream=espn2']],
+['ESPN 4',['https://streamtp99a.sbs/global1.php?stream=espn4']],
+['ESPN 7',['https://streamxhd.sbs/live1.php?stream=espn7']],
+['ESPN Deportes',['https://streamx99.com/player.html?stream=espndeportes','https://streamxhd.sbs/live1.php?stream=espndeportes']],
+['ESPN Plus 2',['https://streamx723.sbs/global1.php?channel=espnplus2']],
+['ESPN Plus 4',['https://streamx723.sbs/global1.php?channel=espnplus4']],
+['ESPN Premium',['https://streamx99.com/player.html?stream=espnpremium','https://streamx723.sbs/global1.php?channel=espnpremium','https://streamxhd.sbs/live1.php?stream=espnpremium']],
+['F1',['https://flive.cc.cd/player?channelId=23','https://flive.cc.cd/player?channelId=33','https://streamx723.sbs/global1.php?channel=disney14','https://streamx723.sbs/global1.php?channel=daznf1','https://stream04.lat/libre/live1.php?stream=fox1ar']],
+['F1 On Board',['https://streamx723.sbs/global1.php?channel=disney15','https://stream04.lat/libre/live1.php?stream=disney19']],
+['Fanatiz 1',['https://stream04.lat/libre/live1.php?stream=fanatiz1']],
+['FOX Argentina',['https://streamx723.sbs/global1.php?channel=fox1ar']],
+['FOX One',[1,2,3,9,10,11].map(n=>'https://streamx723.sbs/global1.php?channel=foxone'+n)],
+['FOX Soccer Plus',['https://streamx723.sbs/global1.php?channel=foxsoccerplus']],
+['LaLiga',['https://streamx723.sbs/global1.php?channel=mlaliga']],
+['MAX',['https://streamx723.sbs/global1.php?channel=max4']],
+['Premiere',['https://streamx99.com/player.html?stream=premiere1','https://streamtp99a.sbs/global1.php?stream=premiere1']],
+['Telemundo',['https://streamtp99a.sbs/global1.php?stream=telemundo','https://streamx723.sbs/global1.php?channel=telemundo']],
+['TNT Sports',['https://streamx99.com/player.html?stream=tntsports','https://streamxhd.sbs/live1.php?stream=tntsports','https://streamx723.sbs/global1.php?channel=tntar']],
+['TUDN México',['https://streamx723.sbs/global1.php?channel=tudnmx','https://streamtp99a.sbs/global1.php?stream=tudnmx']],
+['TyC Sports',['https://streamx99.com/jwplayer1.php?stream=tyc','https://la18hd.su/vivo/canales.php?stream=tycsports','https://stream04.lat/libre/live1.php?stream=tycsports']],
+['Win Sports',['https://streamx723.sbs/global1.php?channel=winsports','https://streamx99.com/jwplayer1.php?stream=winsports']],
+['Otros / Sin identificar',['https://streamx99.com/drm/cazetv2.php']]];
+channels.sort((a,b)=>a[0].startsWith('Otros')?1:b[0].startsWith('Otros')?-1:a[0].localeCompare(b[0],'es',{numeric:true}));
+const $=id=>document.getElementById(id);let i=0,j=0,playing=-1,playedOption=-1;try{const saved=JSON.parse(localStorage.getItem('mitv-last'));if(saved){i=Math.max(0,channels.findIndex(c=>c[0]===saved.name));j=Math.max(0,Math.min(channels[i][1].length-1,Number(saved.option)||0));}}catch(e){}
+$('count').textContent=channels.length+' canales';
+function render(focus=true){$('channels').replaceChildren();channels.forEach(([name,urls],k)=>{const b=document.createElement('button');b.className='channel'+(k===i?' cursor':'')+(k===playing?' playing':'');b.textContent=name;const s=document.createElement('small');s.textContent=urls.length;b.append(s);b.onclick=()=>{if(i!==k){i=k;j=0;}play();};$('channels').append(b);});$('title').textContent=channels[i][0];$('options').replaceChildren();channels[i][1].forEach((u,k)=>{const b=document.createElement('button');b.className=k===j?'chosen':'';b.textContent='Opción '+(k+1);b.onclick=()=>{j=k;play();};$('options').append(b);});$('status').textContent='Seleccionado: '+channels[i][0]+' · '+(j+1)+'/'+channels[i][1].length+(playing>=0?' | Reproduciendo: '+channels[playing][0]:'');const b=$('channels').children[i];b.scrollIntoView({block:'nearest'});if(focus)b.focus({preventScroll:true});}
+function play(){playing=i;playedOption=j;$('player').src=channels[i][1][j];$('player').hidden=false;$('empty').hidden=true;try{localStorage.setItem('mitv-last',JSON.stringify({name:channels[i][0],option:j}));}catch(e){}render();}
+function expand(){if(playing<0)play();$('screen').classList.add('expanded');$('back').focus();}
+function back(){if($('screen').classList.contains('expanded')){$('screen').classList.remove('expanded');render();}else if(playing>=0){i=playing;j=playedOption;render();}}
+$('full').onclick=expand;$('back').onclick=back;
+document.addEventListener('keydown',e=>{const key=e.key;const isBack=['Escape','Backspace','BrowserBack','GoBack'].includes(key)||e.keyCode===461||e.keyCode===10009;if(isBack){e.preventDefault();back();return;}if($('screen').classList.contains('expanded'))return;if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(key))return;if(key==='Enter'&&(document.activeElement===$('full')||$('options').contains(document.activeElement)))return;e.preventDefault();if(key==='ArrowUp'||key==='ArrowDown'){const next=Math.max(0,Math.min(channels.length-1,i+(key==='ArrowUp'?-1:1)));if(next!==i){i=next;j=0;}render();}else if(key==='ArrowLeft'||key==='ArrowRight'){j=Math.max(0,Math.min(channels[i][1].length-1,j+(key==='ArrowLeft'?-1:1)));render();}else if(!e.repeat){if(i===playing&&j===playedOption)expand();else play();}});render();
+</script></body></html>
